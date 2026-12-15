@@ -1,0 +1,73 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: window-weather-notifications:0.1.0
+    platform: linux/amd64
+    init: true
+    restart: unless-stopped
+    environment:
+      LATITUDE: ${LATITUDE:-32.977839}
+      LONGITUDE: ${LONGITUDE:--111.517624}
+      LOCATION_NAME: ${LOCATION_NAME:-Coolidge}
+      TIMEZONE: ${TIMEZONE:-America/Phoenix}
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-900}
+      QUIET_HOURS_START: ${QUIET_HOURS_START:-22}
+      QUIET_HOURS_END: ${QUIET_HOURS_END:-7}
+      MAX_OBSERVATION_AGE_SECONDS: ${MAX_OBSERVATION_AGE_SECONDS:-3600}
+      OPEN_METEO_FORECAST_URL: ${OPEN_METEO_FORECAST_URL:-https://api.open-meteo.com/v1/forecast}
+      OPEN_METEO_AIR_QUALITY_URL: ${OPEN_METEO_AIR_QUALITY_URL:-https://air-quality-api.open-meteo.com/v1/air-quality}
+      NTFY_BASE_URL: http://ntfy:80
+      NTFY_TOPIC: ${NTFY_TOPIC:-window-weather}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+      STATE_PATH: /data/state.json
+      CLOSE_BELOW_TEMPERATURE_F: ${CLOSE_BELOW_TEMPERATURE_F:-58}
+      CLOSE_ABOVE_TEMPERATURE_F: ${CLOSE_ABOVE_TEMPERATURE_F:-77}
+      OPEN_MIN_TEMPERATURE_F: ${OPEN_MIN_TEMPERATURE_F:-60}
+      OPEN_MAX_TEMPERATURE_F: ${OPEN_MAX_TEMPERATURE_F:-75}
+      CLOSE_PRECIPITATION_MM: ${CLOSE_PRECIPITATION_MM:-0}
+      CLOSE_PRECIPITATION_PROBABILITY_PCT: ${CLOSE_PRECIPITATION_PROBABILITY_PCT:-50}
+      CLOSE_WIND_MPH: ${CLOSE_WIND_MPH:-20}
+      CLOSE_WIND_GUST_MPH: ${CLOSE_WIND_GUST_MPH:-30}
+      CLOSE_US_AQI: ${CLOSE_US_AQI:-101}
+      OPEN_US_AQI: ${OPEN_US_AQI:-90}
+    volumes:
+      - app-state:/data
+    depends_on:
+      - ntfy
+    networks:
+      - app
+
+  ntfy:
+    image: binwiederhier/ntfy:v2.38.4
+    platform: linux/amd64
+    command: ["serve"]
+    init: true
+    restart: unless-stopped
+    environment:
+      NTFY_BASE_URL: ${NTFY_PUBLIC_URL:-https://ntfy.example.invalid}
+    volumes:
+      - ./config/ntfy/server.yml:/etc/ntfy/server.yml:ro
+      - ntfy-cache:/var/cache/ntfy
+      - ntfy-auth:/var/lib/ntfy
+    expose:
+      - "80"
+    networks:
+      app:
+        aliases:
+          - ntfy
+      caddy:
+        aliases:
+          - window-weather-ntfy
+
+networks:
+  app:
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK:-caddy}
+
+volumes:
+  app-state:
+  ntfy-cache:
+  ntfy-auth:

@@ -1,0 +1,75 @@
+name: Build, test, and publish
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Build and test Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - name: Check formatting
+        run: cargo +1.100.1 fmt --check
+      - name: Build
+        run: cargo +1.100.1 build --locked --all-targets
+      - name: Run Clippy
+        run: cargo +1.100.1 clippy --locked --all-targets -- -D warnings
+      - name: Run tests
+        run: cargo +1.100.1 test --locked
+
+  image:
+    name: Build, test, and publish image
+    needs: rust
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate Compose configuration
+        env:
+          NTFY_TOKEN: dummy-token
+          NTFY_TOPIC: dummy-topic
+          NTFY_PUBLIC_URL: https://ntfy.example.invalid
+          CADDY_NETWORK: caddy
+        run: docker compose --env-file .env.example config --quiet
+      - name: Build image
+        run: docker build --tag weather-bot:ci .
+      - name: Test image
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Check the runtime user and persistent state directory in the final image.
+          docker run --rm --entrypoint sh weather-bot:ci -c 'test "$(id -u)" = 10001 && test -w /data'
+          # Exercise the actual entrypoint with valid dummy settings and an invalid command.
+          set +e
+          output=$(docker run --rm --network none -e NTFY_TOPIC=dummy-topic -e NTFY_TOKEN=dummy-token weather-bot:ci invalid-command 2>&1)
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          test "$status" -eq 1
+          [[ "$output" == *"unknown command; expected run or test-notification"* ]]
+      - name: Publish tested image to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${REPOSITORY,,}"
+          echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GH_ACTOR" --password-stdin
+          docker tag weather-bot:ci "$image:$COMMIT_SHA"
+          docker tag weather-bot:ci "$image:latest"
+          docker push "$image:$COMMIT_SHA"
+          docker push "$image:latest"
