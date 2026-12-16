@@ -1,0 +1,9 @@
+listen-http: ":80"
+cache-file: /var/cache/ntfy/cache.db
+cache-duration: 12h
+auth-file: /var/lib/ntfy/auth.db
+auth-default-access: deny-all
+behind-proxy: true
+enable-signup: false
+enable-login: true
+upstream-base-url: ""

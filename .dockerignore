@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+!.env.example
+target
+tests
+plan
+docs
+README.md
+.ntfy-token-output
