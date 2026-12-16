@@ -19,7 +19,7 @@ fn config(server: &str) -> Config {
 
 fn notification(evaluated_at: DateTime<Utc>) -> Notification {
     Notification {
-        title: "Close the windows".to_owned(),
+        title: "🔴🪟 CLOSE".to_owned(),
         message: "Wind gusts are 32 mph.".to_owned(),
         location: "Coolidge".to_owned(),
         evaluated_at,
@@ -56,9 +56,9 @@ async fn publish_sends_bearer_title_location_local_evaluation_time_and_reasons()
         request.header("authorization"),
         Some("Bearer publisher-token-secret")
     );
-    assert_eq!(request.header("title"), Some("Close the windows"));
+    assert_eq!(request.header("title"), Some("🔴🪟 CLOSE"));
     assert!(request.body.contains("Coolidge"));
-    assert!(request.body.contains("Close the windows"));
+    assert!(request.body.contains("🔴🪟 CLOSE"));
     assert!(request
         .body
         .contains("2026-01-14 17:00:00 -07:00 (America/Phoenix)"));

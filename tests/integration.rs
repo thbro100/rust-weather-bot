@@ -790,14 +790,7 @@ async fn offline_http_lifecycle_persists_alerts_and_recovers_after_restart() {
         .iter()
         .map(|request| request.header("title").unwrap())
         .collect();
-    assert_eq!(
-        titles,
-        [
-            "Window recommendation: OPEN",
-            "Weather data problem",
-            "Window recommendation: CLOSE"
-        ]
-    );
+    assert_eq!(titles, ["🟢🪟 OPEN", "Weather data problem", "🔴🪟 CLOSE"]);
     for request in messages {
         assert!(request.raw.starts_with("POST /dummy-lifecycle-topic "));
         assert_eq!(

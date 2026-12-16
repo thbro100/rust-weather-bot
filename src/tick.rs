@@ -79,8 +79,20 @@ pub fn plan_tick(
         }
         let candidate = match evaluation.outcome {
             DecisionOutcome::Hold => None,
-            DecisionOutcome::Close { reasons } => Some((Recommendation::Close, format!("Recommendation: close the windows. Conditions are modelled outdoors; window positions are not measured.\nActive reasons:\n- {}", reasons.join("\n- ")))),
-            DecisionOutcome::Open { values } => Some((Recommendation::Open, format!("Recommendation: open the windows. Conditions are modelled outdoors; window positions are not measured.\nSupporting values:\n- {}", values.join("\n- ")))),
+            DecisionOutcome::Close { reasons } => Some((
+                Recommendation::Close,
+                format!(
+                    "Recommendation: close the windows.\nActive reasons:\n- {}",
+                    reasons.join("\n- ")
+                ),
+            )),
+            DecisionOutcome::Open { values } => Some((
+                Recommendation::Open,
+                format!(
+                    "Recommendation: open the windows.\nSupporting values:\n- {}",
+                    values.join("\n- ")
+                ),
+            )),
         };
         if let Some((recommendation, message)) = candidate.filter(|(recommendation, _)| {
             state.last_successfully_published != Some(*recommendation)
@@ -89,8 +101,8 @@ pub fn plan_tick(
                 recommendation,
                 notification: Notification {
                     title: match recommendation {
-                        Recommendation::Open => "Window recommendation: OPEN",
-                        Recommendation::Close => "Window recommendation: CLOSE",
+                        Recommendation::Open => "🟢🪟 OPEN",
+                        Recommendation::Close => "🔴🪟 CLOSE",
                     }
                     .to_owned(),
                     message,
