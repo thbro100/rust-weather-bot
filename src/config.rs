@@ -77,10 +77,10 @@ impl Config {
     where
         F: Fn(&str) -> Option<String>,
     {
-        let latitude: f64 = parse(&get, "LATITUDE", "32.977839")?;
-        let longitude: f64 = parse(&get, "LONGITUDE", "-111.517624")?;
-        let location_name = value(&get, "LOCATION_NAME", "Coolidge");
-        let timezone = value(&get, "TIMEZONE", "America/Phoenix")
+        let latitude: f64 = parse(&get, "LATITUDE", "34.052235")?;
+        let longitude: f64 = parse(&get, "LONGITUDE", "-118.243683")?;
+        let location_name = value(&get, "LOCATION_NAME", "Los Angeles");
+        let timezone = value(&get, "TIMEZONE", "America/Los_Angeles")
             .parse::<Tz>()
             .map_err(|_| anyhow::anyhow!("TIMEZONE must be a valid IANA time zone"))?;
         let poll_interval_seconds: u64 = parse(&get, "POLL_INTERVAL_SECONDS", "900")?;
@@ -272,10 +272,10 @@ mod tests {
     #[test]
     fn defaults_match_the_plan() {
         let config = load(&settings()).unwrap();
-        assert_eq!(config.latitude, 32.977839);
-        assert_eq!(config.longitude, -111.517624);
-        assert_eq!(config.location_name, "Coolidge");
-        assert_eq!(config.timezone.name(), "America/Phoenix");
+        assert_eq!(config.latitude, 34.052235);
+        assert_eq!(config.longitude, -118.243683);
+        assert_eq!(config.location_name, "Los Angeles");
+        assert_eq!(config.timezone.name(), "America/Los_Angeles");
         assert_eq!(config.poll_interval_seconds, 900);
         assert_eq!(config.quiet_start_hour, 22);
         assert_eq!(config.quiet_end_hour, 7);

@@ -31,7 +31,7 @@ Any fresh close trigger takes precedence. Open only becomes eligible when all
 required readings are fresh and complete, temperature and AQI are in the open
 range, and rain and wind each have two consecutive clear evaluations. Missing
 or stale values never count as zero and never justify opening. Quiet hours are
-22:00–07:00 in `America/Phoenix` by default; while quiet, only the latest still
+22:00–07:00 in `America/Los_Angeles` by default; while quiet, only the latest still
 applicable alert is considered after a fresh morning evaluation.
 
 | Input | Close rule | Open condition |
@@ -68,11 +68,11 @@ load variables into a native process. The deployment process and exact ntfy acco
 steps are in [docs/deployment.md](docs/deployment.md). Important values:
 
 - `LATITUDE`, `LONGITUDE`, `LOCATION_NAME`, `TIMEZONE`: configured point and
-  display settings. Defaults target approximate Coolidge, Arizona coordinates.
+  display settings. Defaults target approximate Los Angeles, California coordinates.
 - `POLL_INTERVAL_SECONDS`, `QUIET_HOURS_START`, `QUIET_HOURS_END`: schedule.
 - `CLOSE_*` and `OPEN_*`: recommendation thresholds.
-- `NTFY_PUBLIC_URL`, `CADDY_NETWORK`: public server URL and existing Caddy
-  Docker network.
+- `NTFY_PUBLIC_URL`, `NTFY_HOST_PORT`: public server URL and host HTTP port
+  for Caddy to proxy (default 8080).
 - `NTFY_TOPIC`, `NTFY_TOKEN`: private topic and publisher token. Keep the token
   in the host's untracked `.env` file for Compose, or in the native process environment.
 
@@ -128,8 +128,8 @@ temporary state files, and mock HTTP. Deployment checks use nonsecret dummy
 values:
 
 ```sh
-NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid CADDY_NETWORK=caddy docker compose --env-file .env.example config --quiet
-NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid CADDY_NETWORK=caddy docker compose --env-file .env.example build app
+NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid docker compose --env-file .env.example config --quiet
+NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid docker compose --env-file .env.example build app
 ```
 
 Compose configuration validation does not contact live APIs. The host acceptance

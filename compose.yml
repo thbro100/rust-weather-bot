@@ -8,10 +8,10 @@ services:
     init: true
     restart: unless-stopped
     environment:
-      LATITUDE: ${LATITUDE:-32.977839}
-      LONGITUDE: ${LONGITUDE:--111.517624}
-      LOCATION_NAME: ${LOCATION_NAME:-Coolidge}
-      TIMEZONE: ${TIMEZONE:-America/Phoenix}
+      LATITUDE: ${LATITUDE:-34.052235}
+      LONGITUDE: ${LONGITUDE:--118.243683}
+      LOCATION_NAME: ${LOCATION_NAME:-Los Angeles}
+      TIMEZONE: ${TIMEZONE:-America/Los_Angeles}
       POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-900}
       QUIET_HOURS_START: ${QUIET_HOURS_START:-22}
       QUIET_HOURS_END: ${QUIET_HOURS_END:-7}
@@ -51,21 +51,15 @@ services:
       - ./config/ntfy/server.yml:/etc/ntfy/server.yml:ro
       - ntfy-cache:/var/cache/ntfy
       - ntfy-auth:/var/lib/ntfy
-    expose:
-      - "80"
+    ports:
+      - "${NTFY_HOST_PORT:-8080}:80"
     networks:
       app:
         aliases:
           - ntfy
-      caddy:
-        aliases:
-          - window-weather-ntfy
 
 networks:
   app:
-  caddy:
-    external: true
-    name: ${CADDY_NETWORK:-caddy}
 
 volumes:
   app-state:

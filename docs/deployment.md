@@ -1,9 +1,9 @@
 # Deployment
 
 This Compose stack runs the weather service and a private ntfy server on a
-Linux x86-64 Docker host. ntfy is reachable only on the Compose application
-network and the existing external Caddy network; Compose publishes no host
-ports. Caddy terminates public HTTPS. This guide prepares the stack but does
+Linux x86-64 Docker host. Compose publishes ntfy's HTTP port on the host, and
+the weather service reaches ntfy over the Compose application network. Caddy
+terminates public HTTPS. This guide prepares the stack but does
 not change the host's Docker, DNS, Caddy, or phone configuration.
 
 **Verification status (2026-12-14):** Windows offline Rust checks passed.
@@ -17,8 +17,8 @@ services or changing networks or volumes. These commands use dummy values and
 the safe example file; the quiet validation does not print a token:
 
 ```sh
-NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid CADDY_NETWORK=caddy docker compose --env-file .env.example config --quiet
-NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid CADDY_NETWORK=caddy docker compose --env-file .env.example build app
+NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid docker compose --env-file .env.example config --quiet
+NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid docker compose --env-file .env.example build app
 ```
 
 ## 1. Prepare the host
@@ -31,19 +31,11 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-Edit `.env` and set `NTFY_PUBLIC_URL` to the public HTTPS hostname, and
-`CADDY_NETWORK` to the network already used by the Caddy container. Set
+Edit `.env` and set `NTFY_PUBLIC_URL` to the public HTTPS hostname and
+`NTFY_HOST_PORT` to an available host port (default 8080). Set
 `NTFY_TOPIC` to a long, unique topic name. The topic is an identifier, not an
 authentication secret. Keep `NTFY_TOKEN` empty for now. `.env` is excluded from
 Git and the Docker build context.
-
-Find the network used by Caddy with `docker network ls` and inspect it with
-`docker network inspect <network>`. If Caddy is not already attached to a
-shared user-defined network, create one with
-`docker network create caddy` and connect the existing Caddy container using
-`docker network connect caddy <caddy-container>`. Set `CADDY_NETWORK` to that
-network's exact name. Do not remove or recreate the existing Caddy container
-as part of this setup.
 
 ## 2. Provision separate ntfy identities
 
@@ -92,15 +84,17 @@ with the value in `NTFY_PUBLIC_URL`:
 
 ```caddyfile
 ntfy.example.com {
-    reverse_proxy window-weather-ntfy:80
+    reverse_proxy 127.0.0.1:8080
 }
 ```
 
-The alias `window-weather-ntfy` is attached to the external network named by
-`CADDY_NETWORK`. Caddy needs outbound access to the container's port 80 and its
-usual inbound ports 80/443. Do not publish ntfy directly on the host. Caddy
-handles HTTPS certificates and forwards requests to ntfy over the shared
-Docker network. See the [Caddy reverse proxy documentation](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy).
+This example assumes Caddy runs on the Docker host or uses host networking.
+Replace 8080 with `NTFY_HOST_PORT` if changed. If Caddy runs in a container on
+another network, use an address for the Docker host reachable from that
+container instead of `127.0.0.1`. The published HTTP port listens on the host's
+interfaces; restrict access with the host firewall as appropriate. Caddy handles
+HTTPS certificates and forwards requests to the host port. See the
+[Caddy reverse proxy documentation](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy).
 
 In Cloudflare DNS, point the hostname at the host and use the existing
 proxied-DNS setup. Set Cloudflare's SSL/TLS mode to **Full (strict)** so TLS
@@ -186,7 +180,7 @@ docker compose build app
 docker compose up -d
 ```
 
-`docker compose down` preserves named volumes and does not remove the external
-Caddy network. Do not use `docker compose down --volumes` for routine rollback;
+`docker compose down` preserves named volumes. Do not use
+`docker compose down --volumes` for routine rollback;
 that deletes the application's state, ntfy auth database, and cached messages.
 If that destructive reset is ever intentional, make verified backups first.
