@@ -143,12 +143,22 @@ validation/build remain unverified; see the [review](docs/code-quality-review-20
 
 GitHub Actions runs on pushes, pull requests, and manual dispatch. It checks
 formatting, builds all Rust targets, runs Clippy and tests, then validates the
-Compose configuration and builds and smoke-tests the Docker image. A successful
-push to `main` publishes that tested image to GitHub Container Registry as
-`ghcr.io/<owner>/<repository>:<commit-sha>` and `:latest`. Pull requests and
-manual runs do not publish. The workflow uses the repository's `GITHUB_TOKEN`
+Compose configuration and builds and smoke-tests the Docker image. Each successful
+push publishes that tested image to GitHub Container Registry as
+`ghcr.io/<owner>/<repository>:<commit-sha>`. Pushes to `main` also update
+`:latest`. Pull requests and manual runs do not publish. The workflow uses the repository's `GITHUB_TOKEN`
 with package write permission; package visibility and access are managed in
 GitHub Packages. Publishing an image does not deploy it to the Linux host.
 Compose pulls `ghcr.io/thbro100/rust-weather-bot:latest`; it runs the latest
 published image, so local source changes require a new published image. If the
 package is private, authenticate to GHCR on the Docker host before pulling.
+
+If publishing logs in successfully but the push is denied, check the existing
+container package's settings on GitHub. Under **Manage Actions access**, add
+this repository with **Write** or **Admin** access. Alternatively, connect the
+package to the repository and explicitly enable inherited permissions. A package
+that was published previously can retain its own permissions even after it is
+connected. The image's source label helps link newly published packages, but
+cannot grant the workflow access to an existing package it cannot push. After
+fixing access, rerun the failed push workflow. See GitHub's
+[package access documentation](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).

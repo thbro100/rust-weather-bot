@@ -41,7 +41,9 @@ jobs:
           NTFY_PUBLIC_URL: https://ntfy.example.invalid
         run: docker compose --env-file .env.example config --quiet
       - name: Build image
-        run: docker build --tag weather-bot:ci .
+        env:
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: docker build --label "org.opencontainers.image.source=$SOURCE_URL" --tag weather-bot:ci .
       - name: Test image
         shell: bash
         run: |
@@ -57,18 +59,21 @@ jobs:
           test "$status" -eq 1
           [[ "$output" == *"unknown command; expected run or test-notification"* ]]
       - name: Publish tested image to GHCR
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push'
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_ACTOR: ${{ github.actor }}
           REPOSITORY: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
+          GIT_REF: ${{ github.ref }}
         shell: bash
         run: |
           set -euo pipefail
           image="ghcr.io/${REPOSITORY,,}"
           echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GH_ACTOR" --password-stdin
           docker tag weather-bot:ci "$image:$COMMIT_SHA"
-          docker tag weather-bot:ci "$image:latest"
           docker push "$image:$COMMIT_SHA"
-          docker push "$image:latest"
+          if [[ "$GIT_REF" == refs/heads/main ]]; then
+            docker tag weather-bot:ci "$image:latest"
+            docker push "$image:latest"
+          fi
