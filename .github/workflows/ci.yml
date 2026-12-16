@@ -39,7 +39,6 @@ jobs:
           NTFY_TOKEN: dummy-token
           NTFY_TOPIC: dummy-topic
           NTFY_PUBLIC_URL: https://ntfy.example.invalid
-          CADDY_NETWORK: caddy
         run: docker compose --env-file .env.example config --quiet
       - name: Build image
         run: docker build --tag weather-bot:ci .

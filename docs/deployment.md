@@ -12,13 +12,14 @@ image build remain unverified. WSL reports no registered distribution, so
 Linux x86-64 Rust checks remain unverified. Live provider field/timestamp
 coverage, ntfy ACLs, Caddy/Cloudflare routing, and Android receipt remain open.
 
-On a Docker host, validate the configuration and build without starting
-services or changing networks or volumes. These commands use dummy values and
-the safe example file; the quiet validation does not print a token:
+On a Docker host, validate the configuration and optionally build the local
+Dockerfile without starting services or changing networks or volumes. These
+commands use dummy values and the safe example file; the quiet validation does
+not print a token:
 
 ```sh
 NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid docker compose --env-file .env.example config --quiet
-NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid docker compose --env-file .env.example build app
+docker build --tag window-weather-notifications:local .
 ```
 
 ## 1. Prepare the host
@@ -110,7 +111,7 @@ After `.env`, accounts, Caddy, and DNS are ready:
 
 ```sh
 docker compose config --quiet
-docker compose build
+docker compose pull
 docker compose up -d
 docker compose ps
 docker compose logs --tail=100 app ntfy
@@ -170,13 +171,13 @@ the auth volume contains password hashes and access-token data and must be
 protected like a credential store. Inspect names with `docker volume ls` and
 back up from the Docker host using your normal encrypted backup process.
 
-For an application rollback, stop the stack, restore the previous Compose and
-Dockerfile revision, then rebuild and start it:
+For an application rollback, stop the stack and set the app image in Compose
+to a previously published commit SHA tag, then pull and start it:
 
 ```sh
 docker compose down
-# Restore the previous application revision and local .env, then:
-docker compose build app
+# Set the app image to ghcr.io/thbro100/rust-weather-bot:<commit-sha>, then:
+docker compose pull app
 docker compose up -d
 ```
 

@@ -104,7 +104,7 @@ deployment guide:
 
 ```sh
 docker compose config --quiet
-docker compose build
+docker compose pull
 docker compose up -d
 docker compose logs -f app ntfy
 ```
@@ -129,7 +129,7 @@ values:
 
 ```sh
 NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid docker compose --env-file .env.example config --quiet
-NTFY_TOKEN=dummy-token NTFY_TOPIC=dummy-topic NTFY_PUBLIC_URL=https://ntfy.example.invalid docker compose --env-file .env.example build app
+docker build --tag window-weather-notifications:local .
 ```
 
 Compose configuration validation does not contact live APIs. The host acceptance
@@ -149,3 +149,6 @@ push to `main` publishes that tested image to GitHub Container Registry as
 manual runs do not publish. The workflow uses the repository's `GITHUB_TOKEN`
 with package write permission; package visibility and access are managed in
 GitHub Packages. Publishing an image does not deploy it to the Linux host.
+Compose pulls `ghcr.io/thbro100/rust-weather-bot:latest`; it runs the latest
+published image, so local source changes require a new published image. If the
+package is private, authenticate to GHCR on the Docker host before pulling.

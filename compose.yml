@@ -1,9 +1,6 @@
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: window-weather-notifications:0.1.0
+    image: ghcr.io/thbro100/rust-weather-bot:latest
     platform: linux/amd64
     init: true
     restart: unless-stopped
